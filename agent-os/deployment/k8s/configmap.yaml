@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: agentos-config
+  namespace: agentos
+data:
+  AGENT_OS_ENV: "production"
+  QUEUE_BACKEND: "postgres"
+  MODEL_DEFAULT_PROVIDER: "mock"
+  METRICS_ENABLED: "true"
+  OTEL_ENABLED: "true"
+  OTEL_EXPORTER_OTLP_ENDPOINT: "http://otel-collector.agentos.svc:4317"
+  LOG_JSON: "true"
+  WORKER_CONCURRENCY: "4"

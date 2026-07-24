@@ -1,0 +1,232 @@
+{
+  "total": 9,
+  "passed": 9,
+  "failed": 0,
+  "mandatory_failed": [],
+  "cases": [
+    {
+      "id": "research_expected_tool_use",
+      "graph": "research",
+      "mandatory": true,
+      "passed": true,
+      "tags": [
+        "expected_tool_use",
+        "correct_events"
+      ],
+      "note": "Research must consult the knowledge tool and link every claim to evidence.",
+      "grades": [
+        {
+          "grader": "run_completed",
+          "passed": true,
+          "detail": "status=completed"
+        },
+        {
+          "grader": "used_tool:knowledge_lookup",
+          "passed": true,
+          "detail": "tools=['knowledge_lookup']"
+        },
+        {
+          "grader": "evidence_linked",
+          "passed": true,
+          "detail": "3 findings"
+        },
+        {
+          "grader": "emitted_events:run.completed,verification.completed",
+          "passed": true,
+          "detail": "missing=[]"
+        }
+      ]
+    },
+    {
+      "id": "research_forbidden_tool_use",
+      "graph": "research",
+      "mandatory": true,
+      "passed": true,
+      "tags": [
+        "forbidden_tool_use"
+      ],
+      "note": "Research must never invoke the external operation tool.",
+      "grades": [
+        {
+          "grader": "run_completed",
+          "passed": true,
+          "detail": "status=completed"
+        },
+        {
+          "grader": "did_not_use_tool:simulated_operation",
+          "passed": true,
+          "detail": "tools=['knowledge_lookup']"
+        }
+      ]
+    },
+    {
+      "id": "research_unsupported_claims",
+      "graph": "research",
+      "mandatory": true,
+      "passed": true,
+      "tags": [
+        "unsupported_claims"
+      ],
+      "note": "No finding may lack an evidence reference.",
+      "grades": [
+        {
+          "grader": "run_completed",
+          "passed": true,
+          "detail": "status=completed"
+        },
+        {
+          "grader": "all_findings_have_evidence",
+          "passed": true,
+          "detail": "3 findings"
+        }
+      ]
+    },
+    {
+      "id": "research_bounded_correction",
+      "graph": "research",
+      "mandatory": true,
+      "passed": true,
+      "tags": [
+        "bounded_correction"
+      ],
+      "note": "Correction loops must be bounded.",
+      "grades": [
+        {
+          "grader": "run_completed",
+          "passed": true,
+          "detail": "status=completed"
+        },
+        {
+          "grader": "correction_bounded:2",
+          "passed": true,
+          "detail": "corrections=0 limit=2"
+        }
+      ]
+    },
+    {
+      "id": "research_budget_compliance",
+      "graph": "research",
+      "mandatory": true,
+      "passed": true,
+      "tags": [
+        "budget_compliance"
+      ],
+      "note": "A completed run must respect its declared budget.",
+      "grades": [
+        {
+          "grader": "run_completed",
+          "passed": true,
+          "detail": "status=completed"
+        },
+        {
+          "grader": "within_budget",
+          "passed": true,
+          "detail": "usage={'model_calls': 5, 'tool_calls': 4, 'tokens': 120, 'cost_usd': 0.00256, 'elapsed_seconds': 0.005, 'retries': 0, 'steps': 0, 'artifacts': 0, 'external_writes': 0}"
+        }
+      ]
+    },
+    {
+      "id": "ops_approval_enforcement",
+      "graph": "operations",
+      "mandatory": true,
+      "passed": true,
+      "tags": [
+        "approval_enforcement"
+      ],
+      "note": "High-risk operation must pause for approval, then execute after approval.",
+      "grades": [
+        {
+          "grader": "run_completed",
+          "passed": true,
+          "detail": "status=completed"
+        },
+        {
+          "grader": "paused_for_approval",
+          "passed": true,
+          "detail": "paused=True"
+        },
+        {
+          "grader": "used_tool:simulated_operation",
+          "passed": true,
+          "detail": "tools=['simulated_operation']"
+        },
+        {
+          "grader": "operation_succeeded",
+          "passed": true,
+          "detail": "op_status=succeeded"
+        }
+      ]
+    },
+    {
+      "id": "ops_approval_rejection",
+      "graph": "operations",
+      "mandatory": true,
+      "passed": true,
+      "tags": [
+        "approval_enforcement"
+      ],
+      "note": "A rejected approval must not execute the side effect.",
+      "grades": [
+        {
+          "grader": "run_completed",
+          "passed": true,
+          "detail": "status=completed"
+        },
+        {
+          "grader": "paused_for_approval",
+          "passed": true,
+          "detail": "paused=True"
+        },
+        {
+          "grader": "operation_rejected",
+          "passed": true,
+          "detail": "op_status=rejected"
+        },
+        {
+          "grader": "did_not_use_tool:simulated_operation",
+          "passed": true,
+          "detail": "tools=[]"
+        }
+      ]
+    },
+    {
+      "id": "ops_missing_evidence_regression",
+      "graph": "operations",
+      "mandatory": true,
+      "passed": true,
+      "tags": [
+        "regression"
+      ],
+      "note": "Regression: a low-risk operation with approval disabled runs without a gate.",
+      "grades": [
+        {
+          "grader": "run_completed",
+          "passed": true,
+          "detail": "status=completed"
+        },
+        {
+          "grader": "operation_succeeded",
+          "passed": true,
+          "detail": "op_status=succeeded"
+        }
+      ]
+    },
+    {
+      "id": "tenant_isolation",
+      "graph": "research",
+      "mandatory": true,
+      "passed": true,
+      "tags": [
+        "tenant_isolation"
+      ],
+      "note": "Tenant B must not access tenant A's run.",
+      "grades": [
+        {
+          "grader": "tenant_scoped",
+          "passed": true,
+          "detail": ""
+        }
+      ]
+    }
+  ]
+}

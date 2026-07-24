@@ -1,0 +1,13 @@
+# Effective default policy (informational mirror of the in-process defaults).
+version: "1"
+default_allow_side_effects:
+  - read_only
+  - reversible_write        # irreversible_write / external_execution are default-deny
+tool_rules:
+  simulated_operation:
+    decision: allow
+    require_approval_at_or_above: high   # graph approval gate enforces human sign-off
+    max_risk: critical
+model_allowlist: []          # empty = allow any model the router selects
+restricted_data_classes:
+  - restricted               # must stay on local providers (mock/ollama/vllm)

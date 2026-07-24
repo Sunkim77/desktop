@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# AgentOS local artifacts / databases
+*.db
+*.db-journal
+_artifacts/
+.env
+
+# OS
+.DS_Store
