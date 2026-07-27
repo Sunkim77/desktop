@@ -1,0 +1,51 @@
+{
+  "name": "research",
+  "attempt_budget": 32,
+  "nodes": [
+    {
+      "key": "topic",
+      "type": "seed",
+      "input": { "query": "durable agent execution" }
+    },
+    {
+      "key": "market",
+      "type": "search",
+      "input": { "q": "market landscape" },
+      "depends_on": ["topic"],
+      "verifier": { "type": "non_empty" },
+      "max_retries": 2
+    },
+    {
+      "key": "tech",
+      "type": "search",
+      "input": { "q": "technical approaches" },
+      "depends_on": ["topic"],
+      "verifier": { "type": "non_empty" },
+      "max_retries": 2
+    },
+    {
+      "key": "risks",
+      "type": "search",
+      "input": { "q": "failure modes and risks" },
+      "depends_on": ["topic"],
+      "verifier": { "type": "non_empty" },
+      "max_retries": 2
+    },
+    {
+      "key": "synthesis",
+      "type": "synthesize",
+      "input": {},
+      "depends_on": ["market", "tech", "risks"],
+      "verifier": { "type": "has_keys", "params": { "keys": ["value"] } },
+      "max_retries": 1
+    },
+    {
+      "key": "report",
+      "type": "report",
+      "input": {},
+      "depends_on": ["synthesis"],
+      "verifier": { "type": "non_empty" },
+      "max_retries": 1
+    }
+  ]
+}
