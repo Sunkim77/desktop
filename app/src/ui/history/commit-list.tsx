@@ -3,6 +3,7 @@ import memoize from 'memoize-one'
 import { GitHubRepository } from '../../models/github-repository'
 import { Commit, CommitOneLine } from '../../models/commit'
 import { CommitListItem } from './commit-list-item'
+import { ComicCommitListItem } from './comic-commit-list-item'
 import { KeyboardInsertionData, List } from '../lib/list'
 import { arrayEquals } from '../../lib/equality'
 import { DragData, DragType } from '../../models/drag-drop'
@@ -35,6 +36,7 @@ import { Octicon } from '../octicons'
 import * as octicons from '../octicons/octicons.generated'
 
 const RowHeight = 50
+const ComicRowHeight = 80
 
 interface ICommitListProps {
   /** The GitHub repository associated with this commit (if found) */
@@ -194,6 +196,9 @@ interface ICommitListState {
    * process.
    */
   readonly reorderingMessage: string
+
+  /** Whether the list is displayed in comic-strip style. */
+  readonly isComicView: boolean
 }
 
 /** A component which displays the list of commits. */
@@ -247,7 +252,7 @@ export class CommitList extends React.Component<
   public constructor(props: ICommitListProps) {
     super(props)
 
-    this.state = { reorderingMessage: '' }
+    this.state = { reorderingMessage: '', isComicView: false }
   }
 
   public componentDidUpdate(prevProps: ICommitListProps) {
@@ -282,6 +287,18 @@ export class CommitList extends React.Component<
         )
       }
       return null
+    }
+
+    if (this.state.isComicView) {
+      return (
+        <ComicCommitListItem
+          key={commit.sha}
+          gitHubRepository={this.props.gitHubRepository}
+          commit={commit}
+          emoji={this.props.emoji}
+          accounts={this.props.accounts}
+        />
+      )
     }
 
     const isLocal = this.isLocalCommit(commit.sha)
@@ -433,8 +450,9 @@ export class CommitList extends React.Component<
   }
 
   private onScroll = (scrollTop: number, clientHeight: number) => {
-    const numberOfRows = Math.ceil(clientHeight / RowHeight)
-    const top = Math.floor(scrollTop / RowHeight)
+    const rowHeight = this.state.isComicView ? ComicRowHeight : RowHeight
+    const numberOfRows = Math.ceil(clientHeight / rowHeight)
+    const top = Math.floor(scrollTop / rowHeight)
     const bottom = top + numberOfRows
     this.props.onScroll?.(top, bottom)
 
@@ -569,24 +587,30 @@ export class CommitList extends React.Component<
       )
     }
 
+    const { isComicView } = this.state
+
     const classes = classNames({
       'has-highlighted-commits':
         shasToHighlight !== undefined && shasToHighlight.length > 0,
+      'comic-view': isComicView,
     })
 
     const selectedRows = selectedSHAs
       .map(sha => this.rowForSHA(sha))
       .filter(r => r !== -1)
 
+    const rowHeight = isComicView ? ComicRowHeight : RowHeight
+
     return (
       <div id="commit-list" className={classes} ref={this.containerRef}>
+        {this.renderComicViewToggle()}
         {this.renderReorderCommitsHint()}
         <List
           ariaLabel="Commits"
           role={this.props.isInformationalView === true ? 'list' : 'listbox'}
           ref={this.listRef}
           rowCount={commitSHAs.length}
-          rowHeight={RowHeight}
+          rowHeight={rowHeight}
           selectedRows={selectedRows}
           rowRenderer={this.renderCommit}
           onDropDataInsertion={this.onDropDataInsertion}
@@ -620,6 +644,31 @@ export class CommitList extends React.Component<
           renderRowFocusTooltip={this.renderRowFocusTooltip}
         />
         <AriaLiveContainer message={this.state.reorderingMessage} />
+      </div>
+    )
+  }
+
+  private onToggleComicView = () => {
+    this.setState(s => ({ isComicView: !s.isComicView }))
+  }
+
+  private renderComicViewToggle = () => {
+    const { isComicView } = this.state
+    const label = __DARWIN__ ? 'Comic View' : 'Comic view'
+    const ariaLabel = isComicView ? `Disable ${label}` : `Enable ${label}`
+    return (
+      <div className="comic-view-toggle">
+        <button
+          className={classNames('comic-view-toggle-button', {
+            active: isComicView,
+          })}
+          onClick={this.onToggleComicView}
+          aria-label={ariaLabel}
+          aria-pressed={isComicView}
+        >
+          <Octicon symbol={octicons.smiley} />
+          <span>{label}</span>
+        </button>
       </div>
     )
   }
