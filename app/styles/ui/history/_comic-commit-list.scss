@@ -1,0 +1,177 @@
+/** Comic-strip style commit list item */
+
+#commit-list {
+  .comic-view-toggle {
+    display: flex;
+    justify-content: flex-end;
+    padding: var(--spacing-half) var(--spacing-half) 0;
+
+    .comic-view-toggle-button {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--spacing-half);
+      padding: 2px var(--spacing-half);
+      border: var(--base-border);
+      border-radius: var(--border-radius);
+      background: transparent;
+      color: var(--text-secondary-color);
+      font-size: var(--font-size-sm);
+      cursor: pointer;
+
+      .octicon {
+        fill: currentColor;
+        width: 12px;
+        height: 12px;
+      }
+
+      &:hover {
+        background: var(--button-hover-background-color, var(--box-alt-background-color));
+        color: var(--text-color);
+      }
+
+      &.active {
+        background: var(--box-selected-active-background-color);
+        color: var(--box-selected-active-text-color);
+        border-color: var(--box-border-accent-color);
+      }
+    }
+  }
+}
+
+#commit-list.comic-view {
+  .list-item.selected:not(.in-keyboard-insertion-mode) {
+    .comic-commit .comic-panel {
+      border-color: var(--box-selected-active-background-color);
+      background-color: var(--box-selected-background-color);
+    }
+  }
+
+  .focus-within:not(.in-keyboard-insertion-mode) {
+    .list-item.selected {
+      .comic-commit .comic-panel {
+        border-color: var(--box-selected-active-background-color);
+        background-color: var(--box-selected-active-background-color);
+
+        .comic-speech-bubble {
+          border-color: var(--box-selected-active-background-color);
+          background: var(--background-color);
+        }
+
+        .comic-summary,
+        .comic-author,
+        .comic-time {
+          color: var(--text-color);
+        }
+      }
+    }
+  }
+}
+
+.comic-commit {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  height: 100%;
+  padding: var(--spacing-half) var(--spacing);
+  box-sizing: border-box;
+  background-color: var(--background-color);
+  border-bottom: var(--base-border);
+
+  .comic-panel {
+    display: flex;
+    flex: 1;
+    flex-direction: row;
+    align-items: center;
+    gap: var(--spacing);
+    border: 2px solid var(--text-color);
+    border-radius: var(--border-radius);
+    padding: var(--spacing-half) var(--spacing);
+    background-color: var(--background-color);
+    min-width: 0;
+  }
+
+  .comic-speech-bubble {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    border: 1.5px solid var(--text-color);
+    border-radius: var(--border-radius);
+    padding: var(--spacing-half);
+    background: var(--box-alt-background-color);
+
+    // Tail pointing right toward the avatar
+    &::after {
+      content: '';
+      position: absolute;
+      right: -10px;
+      top: 50%;
+      transform: translateY(-50%);
+      border-width: 6px 0 6px 8px;
+      border-style: solid;
+      border-color: transparent transparent transparent var(--text-color);
+    }
+
+    // Inner tail (fills the border gap)
+    &::before {
+      content: '';
+      position: absolute;
+      right: -7px;
+      top: 50%;
+      transform: translateY(-50%);
+      border-width: 5px 0 5px 7px;
+      border-style: solid;
+      border-color: transparent transparent transparent
+        var(--box-alt-background-color);
+      z-index: 1;
+    }
+
+    .comic-summary {
+      display: block;
+      font-weight: var(--font-weight-semibold);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  .comic-character {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    flex-shrink: 0;
+    gap: 2px;
+    min-width: 36px;
+
+    .avatar-stack {
+      width: 28px;
+      height: 28px;
+
+      .avatar {
+        width: 28px;
+        height: 28px;
+      }
+    }
+
+    .comic-byline {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      font-size: var(--font-size-xs);
+      max-width: 80px;
+      text-align: center;
+    }
+
+    .comic-author {
+      font-weight: var(--font-weight-semibold);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 80px;
+    }
+
+    .comic-time {
+      color: var(--text-secondary-color);
+      white-space: nowrap;
+    }
+  }
+}
