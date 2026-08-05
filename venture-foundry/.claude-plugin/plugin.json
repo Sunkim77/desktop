@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
+  "name": "venture",
+  "displayName": "Venture Foundry",
+  "version": "0.1.0",
+  "description": "A startup-studio in a plugin: turn a one-line idea into a structured, research-backed venture workspace with /venture:init.",
+  "author": {
+    "name": "Venture Foundry"
+  },
+  "license": "MIT",
+  "keywords": [
+    "startup",
+    "venture",
+    "product",
+    "market-research",
+    "business-model",
+    "scaffolding"
+  ]
+}
