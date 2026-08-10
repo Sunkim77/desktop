@@ -18,6 +18,7 @@ Design and implementation specs for an **Agent Infrastructure Platform (AIP)** �
 | **Identity & Orchestration** | `did:aip` method, VC-JWT/SD-JWT attestations, Biscuit capability tokens, OAuth-A handshake, offline verification; Orchestrator/Router/Saga gRPC interfaces, routing & fallback algorithms, replay contract | [`IDENTITY_AND_ORCHESTRATION_SPEC.md`](./IDENTITY_AND_ORCHESTRATION_SPEC.md) | [`IDENTITY_AND_ORCHESTRATION_SPEC.pdf`](./IDENTITY_AND_ORCHESTRATION_SPEC.pdf) |
 | **Memory & Context** | Hybrid vector + knowledge-graph + KV storage, per-principal isolation, hybrid retrieval (RRF), reconciliation-on-write, GDPR erasure protocol with signed deletion receipts | [`MEMORY_AND_CONTEXT_SPEC.md`](./MEMORY_AND_CONTEXT_SPEC.md) | [`MEMORY_AND_CONTEXT_SPEC.pdf`](./MEMORY_AND_CONTEXT_SPEC.pdf) |
 | **Payments & Transactions** | Money model & rails, spend-caveat enforcement, two-phase charge, escrow state machine, double-entry + Merkle settlement ledger, reversal & compliance | [`PAYMENTS_AND_TRANSACTIONS_SPEC.md`](./PAYMENTS_AND_TRANSACTIONS_SPEC.md) | [`PAYMENTS_AND_TRANSACTIONS_SPEC.pdf`](./PAYMENTS_AND_TRANSACTIONS_SPEC.pdf) |
+| **Discovery & Tooling** | MCP conformance profile & signed manifest, side-effect classification, capability-graph registry (registration, semantic search, version pinning, federation), REST/GraphQL→MCP transpiler | [`DISCOVERY_AND_TOOLING_SPEC.md`](./DISCOVERY_AND_TOOLING_SPEC.md) | [`DISCOVERY_AND_TOOLING_SPEC.pdf`](./DISCOVERY_AND_TOOLING_SPEC.pdf) |
 
 ## The five core layers (from the blueprint)
 
@@ -41,7 +42,9 @@ flowchart LR
 | Orchestration & Routing | Implementation spec | Identity & Orchestration |
 | Memory & Context | Implementation spec | Memory & Context |
 | Payments & Transactions | Implementation spec | Payments & Transactions |
-| Discovery & Tooling | Blueprint-level (§1.3) | ARCHITECTURE — *implementation spec pending* |
+| Discovery & Tooling | Implementation spec | Discovery & Tooling |
+
+> **All five core layers are now specced to implementation depth.**
 
 ## Cross-cutting invariants
 
