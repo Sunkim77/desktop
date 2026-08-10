@@ -290,9 +290,10 @@ message WriteRequest {
   WritePolicy policy = 2;
 }
 message WritePolicy {
-  double conflict_authority = 1; // author's authority weight for tie-breaks
-  bool   allow_supersede = 2;    // may this write retire a prior fact?
-  bool   dedupe = 3;             // collapse near-duplicates (default true)
+  // NOTE: authority is NOT accepted from the writer — it is derived server-side
+  // (see C.2). A writer may only REQUEST supersede intent; the service decides.
+  bool   request_supersede = 1;  // intent to retire a prior fact (subject to authority check)
+  bool   dedupe = 2;             // collapse near-duplicates (default true)
 }
 message WriteAck {
   string record_id = 1;
@@ -304,13 +305,24 @@ message WriteAck {
 
 ## C.2 Conflict resolution order
 
-A contradiction on the same `(entity, attribute)` is resolved by the first rule that decides:
+A contradiction on the same `(entity, attribute)` is resolved by the first rule that decides. **The `authority` used here is computed server-side — never taken from the write request** (see the callout below):
 
 1. **Temporal validity** — a fact with a later `valid_from` supersedes (sets `valid_to` on the old).
-2. **Authority** — higher `WritePolicy.conflict_authority` (e.g. system-of-record tool > inferred observation).
+2. **Authority** — higher *derived* authority wins (e.g. system-of-record tool > inferred observation).
 3. **Confidence** — higher `provenance.confidence`.
 4. **Corroboration** — more independent sources win.
 5. **Unresolved** → `MEMORY_CONFLICT` event; the new fact is stored `state=PENDING` (never silently overwrites and never silently drops), and the owning agent/human is notified.
+
+> [!WARNING]
+> **Authority is derived, not asserted.** A writer cannot hand the service its own authority score — otherwise any agent with write scope could set it arbitrarily high, flip `supersede`, and retire a system-of-record fact, defeating the poisoning defense while passing normal scope checks. The service computes authority server-side from **authenticated** inputs only:
+> ```
+> authority(write) = f(
+>   source_tier(provenance.source_tool),   // system-of-record > integration > inferred/observation
+>   reputation(provenance.author_did),     // from the reputation service, not the request
+>   data_class, partition_policy           // per-tenant policy (which sources may supersede which)
+> )
+> ```
+> A `request_supersede` write is honored **only if** the derived authority ≥ the incumbent fact's authority; otherwise it parks as `MEMORY_CONFLICT`. `provenance` is signed/attributable (§A.2), so it cannot be forged to inflate the score.
 
 > [!WARNING]
 > **A write can never delete the evidence it overturned.** Superseding sets `state=SUPERSEDED` + `valid_to`; the prior fact and its provenance remain queryable (with `include_superseded=true`) for audit and deterministic replay. Only the erasure protocol (Part D) removes data, and it does so with a receipt.

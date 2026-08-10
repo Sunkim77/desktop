@@ -126,8 +126,10 @@ sequenceDiagram
         PDP-->>P: OK, reserved
         P->>SL: post HOLD entry (available-=amt, held+=amt)
         P-->>O: AuthHandle{hold_id, expires}
-        O->>P: Capture(hold_id, final_amount<=amount, idem_key)
-        P->>SL: settle: held-=amt, counterparty+=amt (double-entry)
+        O->>P: Capture(hold_id, final<=reserved, idem_key)
+        P->>SL: settle: held-=final, counterparty+=final (double-entry)
+        P->>SL: release remainder: held-=(reserved-final), available+=(reserved-final)
+        P->>PDP: ReleaseReservation(reserved-final)  // return unused window budget
         P-->>O: Charged{settlement_id}
     else over cap
         PDP-->>P: DENY (AIP-PAY-403-SPEND)
@@ -137,7 +139,7 @@ sequenceDiagram
 
 - **`CheckBudget` is an atomic compare-and-reserve** against the window counter (linearizable KV). Concurrent authorizations cannot collectively exceed the cap — each reserves before proceeding.
 - **Holds expire** (default TTL) and auto-release the reservation if never captured, so a crashed run never permanently locks budget.
-- **Capture amount ≤ authorized amount** (supports "auth $50, capture $37").
+- **Capture amount ≤ authorized amount** (supports "auth $50, capture $37"). A **partial capture atomically releases the remainder**: the unused `reserved − final` is moved `held → available` *and* its window-budget reservation is returned to the PDP in the same committed transaction as the settlement. The hold is then closed, so the expiry path never double-releases it. (Auth $50 → capture $37 → $13 immediately unlocked and re-spendable.)
 
 ```protobuf
 service Payments {

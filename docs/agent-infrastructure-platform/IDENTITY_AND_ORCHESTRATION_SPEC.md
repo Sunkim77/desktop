@@ -197,11 +197,18 @@ principal("did:web:acme.com");
 right("read", "mcp://crm.acme/*");
 right("write", "mcp://crm.acme/contacts");
 issued(2026-08-10T12:00:00Z);
+// Revocation binding — the status list + this agent's bit index, sealed into
+// the signed authority block so an offline verifier knows exactly which bit to
+// check. REQUIRED; without it a verifier cannot resolve revocation for key-DIDs.
+revocation("https://aip.dev/status/acme", 4200);
 
 // Checks (must hold at verification time)
 check if time($t), $t < 2026-08-10T12:05:00Z;          // 5-min TTL
 check if resource($r), operation($op), right($op, $r); // op must be granted
 ```
+
+> [!NOTE]
+> The `revocation(list_url, index)` fact is part of the AS-signed authority block, so it is tamper-evident and travels with the token — a verifier does **not** depend on resolving the DID document to learn the index (critical for offline key-DIDs). The same `(list_url, index)` pair is also published in the DID document's `#revocation` service entry (§A.1.2) for online discovery; the two **MUST** agree. `authorization_details` in the OAuth-A request (§A.4.1) echoes the index the AS will bind, and the response is rejected if they diverge.
 
 ### A.3.3 Attenuation block (a parent agent narrows scope for a sub-agent)
 
@@ -323,7 +330,11 @@ verify(request, biscuit) -> Permit | Deny(reason):
         sig(proof) seals the final block                    // non-forgeable
         FAIL -> Deny("sig_invalid")
   4. CHECK revocation:
-        if StatusList.bit(agent.statusListIndex) == 1 -> Deny("revoked")
+        // read the (list_url, index) bound INTO the signed authority block (§A.3.2),
+        // not from an external lookup — works offline for key-DIDs.
+        (list_url, index) = biscuit.authority.revocation
+        if list_url/index absent          -> Deny("no_revocation_binding") // fail closed
+        if StatusList(list_url).bit(index) == 1 -> Deny("revoked")
   5. LOAD ambient facts from the actual request:
         time(now); resource(request.target); operation(request.side_effect);
         spend_cents(request.declared_spend); idempotency_key(request.key)
@@ -476,7 +487,7 @@ message ExecutionSpan {
   bytes  merkle_prev    = 14;  // chain link
   bytes  signature      = 15;  // Ed25519 over the span
 }
-enum SpanStatus { OK = 0; RETRIED = 1; FELL_BACK = 2; FAILED = 3; COMPENSATED = 4; ESCALATED = 5; }
+enum SpanStatus { SPAN_STATUS_UNSPECIFIED = 0; OK = 1; RETRIED = 2; FELL_BACK = 3; FAILED = 4; COMPENSATED = 5; ESCALATED = 6; }
 ```
 
 ---
@@ -554,12 +565,17 @@ message MatchResponse { repeated Candidate candidates = 1; }   // sorted, best f
 
 message RouteRequest { Candidate candidate = 1; SideEffect side_effect = 2; string agent_did = 3; }
 message RouteDecision {
-  Decision decision = 1;         // PERMIT | REQUIRE_HITL | DENY
+  Decision decision = 1;         // callers MUST reject DECISION_UNSPECIFIED
   string biscuit_attenuated = 2; // scoped token minted for this exact call
   string reason = 3;
 }
-enum Decision { PERMIT = 0; REQUIRE_HITL = 1; DENY = 2; }
+// The zero value is UNSPECIFIED, never PERMIT — a missing/defaulted field (partial
+// router, version skew) MUST fail closed, not silently authorize.
+enum Decision { DECISION_UNSPECIFIED = 0; PERMIT = 1; REQUIRE_HITL = 2; DENY = 3; }
 ```
+
+> [!IMPORTANT]
+> **Authorization enums fail closed.** proto3 assigns the zero value to any omitted field, so a security-sensitive enum whose zero is `PERMIT` fails *open*. Every AIP decision enum reserves `*_UNSPECIFIED = 0`, and callers **MUST** treat `UNSPECIFIED` as `DENY`. The same rule applies to `SpanStatus` and any future permit/deny type.
 
 ### B.3.1 Capability-matching algorithm
 
@@ -607,8 +623,14 @@ stateDiagram-v2
 invoke_with_fallback(step, candidates[]) ->
   for cand in candidates:                      // already ranked
     if breaker(cand).OPEN: continue
+    // Re-authorize EACH candidate: the primary's token is scoped to the primary's
+    // (server_did, tool, side_effect) and grants no authority over a different tool.
+    dec = PDP.Route(RouteRequest{candidate: cand, side_effect: cand.side_effect, agent_did})
+    if dec.decision == DENY or dec.decision == DECISION_UNSPECIFIED: continue  // fail closed
+    if dec.decision == REQUIRE_HITL: escalate(step, cand); continue
+    token = dec.biscuit_attenuated              // candidate-specific, minted for THIS call
     try:
-      r = execute(cand, idempotency_key, attenuated_token, timeout=cand.p99*1.5)
+      r = execute(cand, idempotency_key, token, timeout=cand.p99*1.5)
       breaker(cand).record_success(); return r
     catch Timeout | 5xx | ToolError:
       breaker(cand).record_failure()
@@ -617,6 +639,9 @@ invoke_with_fallback(step, candidates[]) ->
       return Fail(non_retryable)               // do NOT fall back on these
   return Fail(all_candidates_exhausted)
 ```
+
+> [!NOTE]
+> A scoped Biscuit is minted per invocation, so **fallback is not a token-reuse path**. Each candidate is independently authorized through the PDP before it is called — a fallback to a different server or tool receives a token scoped to *that* target (or is denied/escalated), never the primary's authority. The one-time `idempotency_key` is shared across the chain so exactly-once still holds for `WRITE`/`PAYMENT`.
 
 - **Hedging** (opt-in for `READ`, latency-critical): fire the top-2 candidates in parallel after `p50`, take the first success, cancel the loser.
 - **Never hedge or blind-retry `WRITE`/`PAYMENT`** — only retry when the idempotency key guarantees exactly-once, and never fan out duplicates.
