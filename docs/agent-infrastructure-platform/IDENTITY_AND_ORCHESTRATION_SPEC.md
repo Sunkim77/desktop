@@ -656,7 +656,7 @@ sequenceDiagram
     Note over S: rollback in reverse
     S->>T2: compensate(refund)
     S->>T1: compensate(cancel_order)
-    S-->>S: saga COMPENSATED; emit spans
+    S-->>S: saga COMPENSATED, emit spans
 ```
 
 > [!WARNING]
