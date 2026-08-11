@@ -16,6 +16,9 @@ vendor/desktop-trampoline/build/
 .eslintcache
 *.iml
 .envrc
+.env
+.env.local
+.env.*.local
 junit*.xml
 *.swp
 tslint-rules/
